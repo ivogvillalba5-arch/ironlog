@@ -151,36 +151,39 @@ nav button.on{color:var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* ---------- DATOS ---------- */
-const E=(n,s,tg,r,note)=>({n,s,tg,r,note});
+/* E(id, nombre, series, objetivo, descanso en seg para el cronómetro, texto del descanso, nota)
+   Los id de ejercicios que ya existían se mantienen para conservar su historial. */
+const E=(id,n,s,tg,r,rl,note)=>({id,n,s,tg,r,rl,note});
 const DAYS=[
-{id:'d1',dow:'Lunes',t:'Tren superior · Empuje',ex:[
- E('Flexiones de Brazo',3,'3-4 series × 8-10 reps',90,'Pausa de 1 seg abajo o pies elevados.'),
- E('Press Militar con Barra',3,'3 series × 8-10 reps',120,'Controlar bajada sin arquear la espalda.'),
- E('Aperturas con Mancuernas',3,'3 series × 8-10 reps',90,'Tempo lento (3-4s bajada + 1s pausa abajo).'),
- E('Elevaciones Laterales',3,'3 series × 12-15 reps',60,'Subida controlada sin balanceo.'),
- E('Extensiones de Tríceps con Banda',2,'2-3 series al fallo',60,'Codos pegados al cuerpo.')]},
-{id:'d2',dow:'Martes',t:'Tren inferior · Cuádriceps y base',ex:[
- E('Sentadilla Zercher con Barra',4,'4 series × 6-8 reps',180,'Barra en el pliegue de codos; levantar desde el suelo.'),
- E('Sentadilla Búlgara con Mancuernas',3,'3 series × 8-10 reps/pierna',90,'Pausa de 2 seg abajo por repetición.'),
- E('Peso Muerto Rumano con Barra',3,'3 series × 8-10 reps',90,'Excéntrica de 3s bajando; máxima extensión.'),
- E('Elevaciones de Talones (Pantorrillas)',3,'3 series × 15-20 reps',60,'Aguantar 1s en contracción pico.'),
- E('Plancha Frontal Isométrica',3,'3 series × 30-45 seg (anota los segundos en Reps)',60,'Anti-extensión. Aplanar zona lumbar, apretar glúteos y abdomen.')]},
-{id:'d3',dow:'Jueves',t:'Tren superior · Tracción',ex:[
- E('Remo con Barra (Pronado)',4,'4 series × 6-8 reps',120,'Torso inclinado 45°, barra al abdomen bajo.'),
- E('Remo con Mancuerna a Una Mano',3,'3 series × 8-10 reps/lado',90,'Apoyo firme, tracción hacia la cadera.'),
- E('Jalones para Dorsales con Banda',3,'3 series × 12-15 reps',90,'Agarre acortado/banda doblada.'),
- E('Pájaros con Mancuernas',3,'3 series × 12-15 reps',60,'Deltoides posterior.'),
- E('Curl de Bíceps con Barra',3,'3 series × 6-8 reps',60,'Evitar balanceo de cadera.'),
- E('Curl Martillo con Mancuernas',2,'2-3 series al fallo',60,'Braquial y antebrazo.')]},
-{id:'d4',dow:'Viernes',t:'Tren inferior · Cadena posterior y core',ex:[
- E('Peso Muerto Tradicional / Stiff',4,'4 series × 6-8 reps',180,'Columna neutra, empujar caderas.'),
- E('Peso Muerto Rumano Unilateral',3,'3 series × 8-10 reps/pierna',90,'Equilibrio y glúteo medio.'),
- E('Puente de Glúteos (Hip Thrust)',3,'3 series × 10-12 reps',90,'Bloqueo de 1s arriba apretando glúteos.'),
- E('Curl de Piernas con Banda',3,'3 series × 12-15 reps',60,'Trabajar hasta el fallo.'),
- E('Pallof Press con Banda',3,'3 series × 8-10 reps/lado',60,'Anti-rotación. Pausa de 2s al extender brazos sin girar el torso.')]}
+{id:'d1',dow:'Lunes',t:'Día 1 · Torso',ex:[
+ E('d3e1','Remo con Barra (torso a 45°)',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s. Alternado con el press militar.'),
+ E('d1e2','Press Militar con Barra o Mancuernas',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Alternado con el remo. Bajada controlada en 3 s, sin arquear la espalda.'),
+ E('v3flexinc','Flexiones Inclinadas (manos sobre una mesa)',3,'3 series × 8-12 reps',90,'descanso 60-90 s','Manos sobre una mesa, cuerpo en línea recta.'),
+ E('d3e2','Remo con Mancuerna a Una Mano, Apoyado',3,'3 series × 10-12 reps/lado',75,'descanso 60-75 s','Apoyo firme, tracción hacia la cadera.'),
+ E('d1e4','Elevaciones Laterales con Mancuernas',3,'3 series × 12-15 reps',60,'descanso 60 s','Subida controlada sin balanceo.'),
+ E('d3e5','Curl de Bíceps (superserie)',2,'2-3 series × 10-12 reps',0,'sin descanso: pasá directo al tríceps','Superserie con la extensión de tríceps.'),
+ E('d1e5','Extensión de Tríceps (superserie)',2,'2-3 series × 10-12 reps',60,'descanso 60 s después del par','Codos pegados al cuerpo.'),
+ E('v3facepull','Face Pulls con Banda',2,'2 series × 15 reps',60,'descanso 45-60 s',''),
+ E('d2e5','Plancha Frontal o Dead Bug',2,'2-3 series (anotá segundos o reps en Reps, peso 0)',60,'','Anti-extensión. Zona lumbar aplanada, glúteos y abdomen apretados.')]},
+{id:'d2',dow:'Martes',t:'Día 2 · Cuádriceps + empuje',ex:[
+ E('d2e1','Sentadilla Zercher',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Barra en el pliegue de codos. Bajada controlada en 3 s.'),
+ E('v3zancada','Zancada Estática con Apoyo',2,'2-3 series × 8-10 reps/pierna',90,'descanso 75-90 s',''),
+ E('v3copenhague','Plancha Copenhague Corta',2,'2 series × 15-20 seg/lado (anotá los segundos en Reps, peso 0)',60,'descanso 45-60 s',''),
+ E('v3presspiso','Press de Piso con Mancuernas o Barra',3,'3 series × 8-12 reps',90,'descanso 75-90 s',''),
+ E('d4e5','Press Pallof con Banda',2,'2-3 series por lado',60,'','Anti-rotación: extender los brazos sin girar el torso.')]},
+{id:'d3',dow:'Jueves',t:'Día 3 · Cadena posterior + tracción',ex:[
+ E('d2e3','Peso Muerto Rumano con Barra',3,'3-4 series × 8-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s.'),
+ E('d4e3','Puente de Glúteos con Barra en el Piso',3,'3 series × 8-12 reps',90,'descanso 75-90 s','Pausa de 2 s arriba apretando glúteos.'),
+ E('v3puente1p','Puente de Glúteos a Una Pierna',2,'2 series × 8-10 reps/lado',75,'descanso 60-75 s',''),
+ E('v3remobanda','Remo con Banda o Mancuerna',3,'3 series × 10-12 reps',75,'descanso 60-75 s',''),
+ E('v3granjero','Paseo del Granjero con Una Mancuerna',3,'3 tramos de 20-30 m por lado (anotá los metros en Reps)',60,'','')]}
 ];
-DAYS.forEach(d=>d.ex.forEach((e,i)=>e.id=d.id+'e'+(i+1)));
 const ALL=DAYS.flatMap(d=>d.ex);
+/* Ejercicios de la rutina anterior (4 días): su historial sigue visible en Progreso */
+const OLD={d1e1:'Flexiones de Brazo',d1e3:'Aperturas con Mancuernas',d2e2:'Sentadilla Búlgara con Mancuernas',d2e4:'Elevaciones de Talones',d3e3:'Jalones para Dorsales con Banda',d3e4:'Pájaros con Mancuernas',d3e6:'Curl Martillo con Mancuernas',d4e1:'Peso Muerto Tradicional / Stiff',d4e2:'Peso Muerto Rumano Unilateral',d4e4:'Curl de Piernas con Banda'};
+/* Días en que una rutina se mueve de fecha (AAAA-MM-DD → día) */
+const MOVED={'2026-12-23':'d3','2026-12-30':'d3'};
+const RULES=['Esfuerzo: RIR 1-2','Bajada controlada en 3 s en los ejercicios principales','Progresión: completar el máximo de reps → sumar pausa → subir peso','Semana liviana cada 6 semanas (2 series por ejercicio)','Miércoles: bici fija suave 25-30 min · Viernes 17:00-17:45: bici o caminata'];
 const PLATES={kg:[25,20,15,10,5,2.5,1.25,0.5],lb:[45,35,25,10,5,2.5]};
 const PCOL={25:'#ff5470',45:'#ff5470',20:'#3aa0ff',35:'#3aa0ff',15:'#f5d90a',10:'#39ff88',25.1:'#ff5470',5:'#e8eef2',2.5:'#9aa7b3',1.25:'#7d8a96',.5:'#66727d'};
 
@@ -194,7 +197,8 @@ try{S=Object.assign(defState(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catc
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar')}};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
 const dow=new Date().getDay();
-if(!localStorage.getItem(KEY)){S.day={1:'d1',2:'d2',4:'d3',5:'d4'}[dow]||'d1'}
+{const auto=MOVED[today()]||{1:'d1',2:'d2',4:'d3'}[dow];if(auto)S.day=auto}
+if(!DAYS.some(d=>d.id===S.day))S.day='d1';
 
 /* ---------- PWA: service worker ---------- */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
@@ -220,12 +224,13 @@ function renderRoutine(){
       <input inputmode="decimal" data-k="w" aria-label="Peso serie ${i+1}" placeholder="${h?h.w:S.unit}" value="${v?v.w:''}">
       <input inputmode="numeric" data-k="r" aria-label="Repeticiones serie ${i+1}" placeholder="${h?h.r:'reps'}" value="${v?v.r:''}">
       <button class="ok" aria-label="Guardar serie ${i+1}">✓</button></div>`}
-    return `<div class="card ex" data-e="${e.id}"><h3>${e.n}</h3><div class="tg">${e.tg} · descanso ${e.r>=120?e.r/60+'m':e.r+'s'}</div><div class="note">${e.note}</div>
+    return `<div class="card ex" data-e="${e.id}"><h3>${e.n}</h3><div class="tg">${[e.tg,e.rl].filter(Boolean).join(' · ')}</div>${e.note?`<div class="note">${e.note}</div>`:''}
     <div class="prev">${p?`Sesión anterior (${p.date.split('-').reverse().join('/')}): ${ps}`:'Sin marcas anteriores todavía'}</div>
     <div class="grid2" style="grid-template-columns:26px 1fr 1fr 44px;gap:8px"><span></span><p class="lbl">Peso (${S.unit})</p><p class="lbl">Reps</p><span></span></div>
     ${rows}
     <div class="chips"><button class="ghost" data-add>+ serie</button><span style="flex:1"></span>
-    <button class="chip" data-t="60">60s</button><button class="chip" data-t="90">90s</button><button class="chip" data-t="120">2m</button><button class="chip" data-t="180">3m</button></div></div>`}).join('');
+    <button class="chip" data-t="60">60s</button><button class="chip" data-t="90">90s</button><button class="chip" data-t="120">2m</button><button class="chip" data-t="180">3m</button></div></div>`}).join('')
+  +`<div class="card"><h2>Reglas</h2>${RULES.map(r=>`<div class="note">• ${r}</div>`).join('')}</div>`;
 }
 function saveSet(card,row,silent){
   const id=card.dataset.e,i=+row.dataset.i,w=row.querySelector('[data-k=w]').value.replace(',','.'),r=row.querySelector('[data-k=r]').value;
@@ -233,7 +238,7 @@ function saveSet(card,row,silent){
   const en=getEntry(id,true);en.sets[i]={w:+w,r:+r,u:S.unit};save();row.classList.add('done');return true}
 $('#exs').addEventListener('click',e=>{
   const card=e.target.closest('.ex');if(!card)return;
-  if(e.target.closest('.ok')){const row=e.target.closest('.set');if(saveSet(card,row)){toast('Serie guardada');if(S.auto){const ex=ALL.find(x=>x.id===card.dataset.e);startTimer(ex.r)}}}
+  if(e.target.closest('.ok')){const row=e.target.closest('.set');if(saveSet(card,row)){toast('Serie guardada');if(S.auto){const ex=ALL.find(x=>x.id===card.dataset.e);if(ex&&ex.r)startTimer(ex.r)}}}
   else if(e.target.dataset.add!==undefined){more[card.dataset.e]=(more[card.dataset.e]||0)+1;keepScroll(renderRoutine)}
 });
 $('#exs').addEventListener('input',e=>{const r=e.target.closest('.set');if(r)r.classList.remove('done')});
@@ -269,7 +274,9 @@ $('#mList').onclick=e=>{const b=e.target.closest('[data-d]');if(b&&confirm('¿Bo
 
 /* ---------- GRÁFICOS ---------- */
 let cS,cM;
-$('#pEx').innerHTML=DAYS.map(d=>`<optgroup label="${d.dow} · ${d.t}">${d.ex.map(e=>`<option value="${e.id}">${e.n}</option>`).join('')}</optgroup>`).join('');
+{const old=Object.keys(OLD).filter(id=>(S.logs[id]||[]).some(x=>x.sets.some(Boolean)));
+$('#pEx').innerHTML=DAYS.map(d=>`<optgroup label="${d.dow} · ${d.t}">${d.ex.map(e=>`<option value="${e.id}">${e.n}</option>`).join('')}</optgroup>`).join('')
+  +(old.length?`<optgroup label="Rutina anterior">${old.map(id=>`<option value="${id}">${OLD[id]}</option>`).join('')}</optgroup>`:'');}
 const opt=(c)=>({responsive:true,maintainAspectRatio:true,aspectRatio:1.3,plugins:{legend:{labels:{color:'#8593a0',boxWidth:10}}},scales:{x:{ticks:{color:'#8593a0',maxTicksLimit:6},grid:{color:'#1e262d'}},y:{ticks:{color:'#8593a0'},grid:{color:'#1e262d'}}},elements:{line:{tension:.3,borderWidth:2.5},point:{radius:3.5}}});
 function charts(){
   if(typeof Chart==='undefined'){$('#chartMsg').textContent='Chart.js no se pudo cargar. Conéctate a internet una vez para ver los gráficos.';return}
