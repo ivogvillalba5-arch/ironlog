@@ -70,6 +70,17 @@ nav button span{font-size:20px;line-height:1}
 nav button.on{color:var(--g)}
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);background:var(--g);color:#031a0d;padding:9px 16px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 #toast.on{opacity:1}
+#prog{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mu);margin:-4px 0 14px}
+.pb{height:8px;background:var(--s2);border-radius:99px;overflow:hidden;flex:1}.pb i{display:block;height:100%;background:var(--g);transition:width .3s}
+.ex.ss{border-color:rgba(58,160,255,.5)}
+.ssl{font-size:11.5px;font-weight:800;color:var(--b);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.ex.ss h3+.tg{margin-top:2px}.ex.ss .prev+h3,.ex.ss .up+h3{margin-top:12px}
+.tag{display:inline-block;background:var(--b);color:#02121f;border-radius:6px;font-size:12px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.up{font-size:12.5px;color:#031a0d;background:var(--g);border-radius:8px;padding:6px 9px;margin:-2px 0 8px;font-weight:600}
+.set.lbls{margin-bottom:0}
+.set .ok.run{background:#ff5470;color:#fff;border-color:#ff5470}
+.mini{padding:10px 14px;opacity:.8;cursor:pointer}.mh{display:flex;gap:10px;align-items:center;font-size:14px}.mh small{color:var(--mu)}
+.ck{width:26px;height:26px;border-radius:50%;background:var(--g);color:#031a0d;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 @media (prefers-reduced-motion:reduce){#timer.end{animation:none}}
 </style>
 </head>
@@ -79,6 +90,7 @@ nav button.on{color:var(--g)}
 <section id="t-rutina" class="on">
   <h1 id="dayT"></h1><p class="sub" id="dayS"></p>
   <div class="days" id="days"></div>
+  <div id="prog"></div>
   <div id="exs"></div>
   <button class="btn" id="saveAll">Guardar todas las series completadas</button>
 </section>
@@ -101,7 +113,7 @@ nav button.on{color:var(--g)}
 <section id="t-progreso">
   <h1>Progreso</h1><p class="sub">Tu curva de fuerza y de cuerpo.</p>
   <div class="card"><h2>Fuerza por ejercicio</h2><select id="pEx"></select>
-    <div style="height:10px"></div><canvas id="cS"></canvas><p class="sub" style="margin:8px 0 0">Verde: 1RM estimado (Epley). Azul: peso máximo de la sesión.</p></div>
+    <div style="height:10px"></div><canvas id="cS"></canvas><p class="sub" id="cap" style="margin:8px 0 0"></p></div>
   <div class="card"><h2>Medidas</h2><select id="pM"><option value="p">Peso corporal</option><option value="c">Cintura</option><option value="b">Panza</option><option value="m">Muslos</option></select>
     <div style="height:10px"></div><canvas id="cM"></canvas></div>
   <p class="sub" id="chartMsg"></p>
@@ -151,32 +163,35 @@ nav button.on{color:var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* ---------- DATOS ---------- */
-/* E(id, nombre, series, objetivo, descanso en seg para el cronómetro, texto del descanso, nota)
+/* E(id, nombre, series, objetivo, descanso en seg para el cronómetro, texto del descanso, nota, opciones)
+   opciones: k = tipo ('w' peso×reps, 'r' solo reps, 't' segundos, 'd' peso + metros)
+             top = reps/segundos máximos del rango (para el aviso de progresión)
+             ss / ssl = grupo de superserie o alternado y su descripción
    Los id de ejercicios que ya existían se mantienen para conservar su historial. */
-const E=(id,n,s,tg,r,rl,note)=>({id,n,s,tg,r,rl,note});
+const E=(id,n,s,tg,r,rl,note,o={})=>({id,n,s,tg,r,rl,note,k:'w',...o});
 const DAYS=[
 {id:'d1',dow:'Lunes',t:'Día 1 · Torso',ex:[
- E('d3e1','Remo con Barra (torso a 45°)',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s. Alternado con el press militar.'),
- E('d1e2','Press Militar con Barra o Mancuernas',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Alternado con el remo. Bajada controlada en 3 s, sin arquear la espalda.'),
- E('v3flexinc','Flexiones Inclinadas (manos sobre una mesa)',3,'3 series × 8-12 reps',90,'descanso 60-90 s','Manos sobre una mesa, cuerpo en línea recta.'),
- E('d3e2','Remo con Mancuerna a Una Mano, Apoyado',3,'3 series × 10-12 reps/lado',75,'descanso 60-75 s','Apoyo firme, tracción hacia la cadera.'),
- E('d1e4','Elevaciones Laterales con Mancuernas',3,'3 series × 12-15 reps',60,'descanso 60 s','Subida controlada sin balanceo.'),
- E('d3e5','Curl de Bíceps (superserie)',2,'2-3 series × 10-12 reps',0,'sin descanso: pasá directo al tríceps','Superserie con la extensión de tríceps.'),
- E('d1e5','Extensión de Tríceps (superserie)',2,'2-3 series × 10-12 reps',60,'descanso 60 s después del par','Codos pegados al cuerpo.'),
- E('v3facepull','Face Pulls con Banda',2,'2 series × 15 reps',60,'descanso 45-60 s',''),
- E('d2e5','Plancha Frontal o Dead Bug',2,'2-3 series (anotá segundos o reps en Reps, peso 0)',60,'','Anti-extensión. Zona lumbar aplanada, glúteos y abdomen apretados.')]},
+ E('d3e1','Remo con Barra (torso a 45°)',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s.',{top:10,ss:'d1a',ssl:'Alternado · remo → descanso → press → descanso'}),
+ E('d1e2','Press Militar con Barra o Mancuernas',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s, sin arquear la espalda.',{top:10,ss:'d1a'}),
+ E('v3flexinc','Flexiones Inclinadas (manos sobre una mesa)',3,'3 series × 8-12 reps',90,'descanso 60-90 s','Manos sobre una mesa, cuerpo en línea recta.',{k:'r',top:12}),
+ E('d3e2','Remo con Mancuerna a Una Mano, Apoyado',3,'3 series × 10-12 reps/lado',75,'descanso 60-75 s','Apoyo firme, tracción hacia la cadera.',{top:12}),
+ E('d1e4','Elevaciones Laterales con Mancuernas',3,'3 series × 12-15 reps',60,'descanso 60 s','Subida controlada sin balanceo.',{top:15}),
+ E('d3e5','Curl de Bíceps',2,'2-3 series × 10-12 reps',0,'sin descanso: pasá al tríceps','',{top:12,ss:'d1b',ssl:'Superserie · curl → tríceps → descanso 60 s'}),
+ E('d1e5','Extensión de Tríceps',2,'2-3 series × 10-12 reps',60,'descanso 60 s después del par','Codos pegados al cuerpo.',{top:12,ss:'d1b'}),
+ E('v3facepull','Face Pulls con Banda',2,'2 series × 15 reps',60,'descanso 45-60 s','',{k:'r',top:15}),
+ E('d2e5','Plancha Frontal o Dead Bug',2,'2-3 series',60,'','Anti-extensión. Zona lumbar aplanada, glúteos y abdomen apretados. Si hacés dead bug, anotá las reps.',{k:'t'})]},
 {id:'d2',dow:'Martes',t:'Día 2 · Cuádriceps + empuje',ex:[
- E('d2e1','Sentadilla Zercher',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Barra en el pliegue de codos. Bajada controlada en 3 s.'),
- E('v3zancada','Zancada Estática con Apoyo',2,'2-3 series × 8-10 reps/pierna',90,'descanso 75-90 s',''),
- E('v3copenhague','Plancha Copenhague Corta',2,'2 series × 15-20 seg/lado (anotá los segundos en Reps, peso 0)',60,'descanso 45-60 s',''),
- E('v3presspiso','Press de Piso con Mancuernas o Barra',3,'3 series × 8-12 reps',90,'descanso 75-90 s',''),
- E('d4e5','Press Pallof con Banda',2,'2-3 series por lado',60,'','Anti-rotación: extender los brazos sin girar el torso.')]},
+ E('d2e1','Sentadilla Zercher',3,'3-4 series × 6-10 reps',120,'descanso 90-120 s','Barra en el pliegue de codos. Bajada controlada en 3 s.',{top:10}),
+ E('v3zancada','Zancada Estática con Apoyo',2,'2-3 series × 8-10 reps/pierna',90,'descanso 75-90 s','',{top:10}),
+ E('v3copenhague','Plancha Copenhague Corta',2,'2 series × 15-20 seg por lado',60,'descanso 45-60 s','',{k:'t',top:20}),
+ E('v3presspiso','Press de Piso con Mancuernas o Barra',3,'3 series × 8-12 reps',90,'descanso 75-90 s','',{top:12}),
+ E('d4e5','Press Pallof con Banda',2,'2-3 series por lado',60,'','Anti-rotación: extender los brazos sin girar el torso.',{k:'r'})]},
 {id:'d3',dow:'Jueves',t:'Día 3 · Cadena posterior + tracción',ex:[
- E('d2e3','Peso Muerto Rumano con Barra',3,'3-4 series × 8-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s.'),
- E('d4e3','Puente de Glúteos con Barra en el Piso',3,'3 series × 8-12 reps',90,'descanso 75-90 s','Pausa de 2 s arriba apretando glúteos.'),
- E('v3puente1p','Puente de Glúteos a Una Pierna',2,'2 series × 8-10 reps/lado',75,'descanso 60-75 s',''),
- E('v3remobanda','Remo con Banda o Mancuerna',3,'3 series × 10-12 reps',75,'descanso 60-75 s',''),
- E('v3granjero','Paseo del Granjero con Una Mancuerna',3,'3 tramos de 20-30 m por lado (anotá los metros en Reps)',60,'','')]}
+ E('d2e3','Peso Muerto Rumano con Barra',3,'3-4 series × 8-10 reps',120,'descanso 90-120 s','Bajada controlada en 3 s.',{top:10}),
+ E('d4e3','Puente de Glúteos con Barra en el Piso',3,'3 series × 8-12 reps',90,'descanso 75-90 s','Pausa de 2 s arriba apretando glúteos.',{top:12}),
+ E('v3puente1p','Puente de Glúteos a Una Pierna',2,'2 series × 8-10 reps/lado',75,'descanso 60-75 s','',{k:'r',top:10}),
+ E('v3remobanda','Remo con Banda o Mancuerna',3,'3 series × 10-12 reps',75,'descanso 60-75 s','',{top:12}),
+ E('v3granjero','Paseo del Granjero con Una Mancuerna',3,'3 tramos de 20-30 m por lado',60,'','',{k:'d'})]}
 ];
 const ALL=DAYS.flatMap(d=>d.ex);
 /* Ejercicios de la rutina anterior (4 días): su historial sigue visible en Progreso */
@@ -212,39 +227,80 @@ const U=()=>$$('.u').forEach(x=>x.textContent=S.unit);
 /* ---------- RUTINA ---------- */
 const getEntry=(id,create)=>{const L=S.logs[id]||(create?S.logs[id]=[]:[]);let e=L.find(x=>x.date===today());if(!e&&create){e={date:today(),sets:[]};L.push(e)}return e};
 const prevEntry=id=>{const L=(S.logs[id]||[]).filter(x=>x.date!==today()&&x.sets.some(Boolean));return L.sort((a,b)=>a.date<b.date?1:-1)[0]};
-const more={};
+const more={},OPEN={};
+const KF={w:[['w','Peso','decimal'],['r','Reps','numeric']],r:[['r','Reps','numeric']],t:[['r','Segundos','numeric']],d:[['w','Peso','decimal'],['r','Metros','numeric']]};
+const lblOf=l=>l==='Peso'?'Peso ('+S.unit+')':l;
+const fmtSet=(e,s)=>e.k==='r'?s.r+' reps':e.k==='t'?s.r+' s':e.k==='d'?(s.w?s.w+(s.u||S.unit)+' · ':'')+s.r+' m':s.w+(s.u||S.unit)+'×'+s.r;
+const nSets=id=>{const t=getEntry(id);return t?t.sets.filter(Boolean).length:0};
+const exDone=e=>nSets(e.id)>=e.s;
+const BLOCKS=DAYS.map(d=>{const b=[];d.ex.forEach(e=>{const l=b[b.length-1];if(e.ss&&l&&l.ss===e.ss)l.ex.push(e);else b.push({key:e.ss||e.id,ss:e.ss,ssl:e.ssl,ex:[e]})});return{id:d.id,b}});
+const blocksOf=id=>BLOCKS.find(x=>x.id===id).b;
+const colsOf=e=>['26px',...KF[e.k].map(()=>'1fr'),...(e.k==='t'?['44px']:[]),'44px'].join(' ');
+function hint(e,p){
+  if(!e.top||!p)return'';const ss=p.sets.filter(Boolean);
+  if(ss.length<e.s||!ss.every(s=>+s.r>=e.top))return'';
+  return `<div class="up">⬆ La última vez llegaste al máximo (${e.top}${e.k==='t'?' s':' reps'}) en todas las series: ${e.k==='w'?'sumá pausa o subí el peso':e.k==='t'?'subí la dificultad':'sumá pausa o pasá a una variante más difícil'}.</div>`}
+function exHead(e,tag){
+  const p=prevEntry(e.id);
+  return `<h3>${tag?`<span class="tag">${tag}</span>`:''}${e.n}</h3><div class="tg">${[e.tg,e.rl].filter(Boolean).join(' · ')}</div>${e.note?`<div class="note">${e.note}</div>`:''}
+  <div class="prev">${p?`Anterior (${p.date.split('-').reverse().join('/')}): ${p.sets.filter(Boolean).map(s=>'<b>'+fmtSet(e,s)+'</b>').join(' · ')}`:'Sin marcas anteriores todavía'}</div>${hint(e,p)}`}
+function setRow(e,i,tag){
+  const t=getEntry(e.id),v=t&&t.sets[i],p=prevEntry(e.id),h=p&&(p.sets[i]||p.sets.filter(Boolean).slice(-1)[0]);
+  const ins=KF[e.k].map(([k,l,m])=>`<input inputmode="${m}" data-k="${k}" aria-label="${lblOf(l)} serie ${i+1}" placeholder="${h&&h[k]!=null?h[k]:l.toLowerCase()}" value="${v&&v[k]!=null?v[k]:''}">`).join('');
+  return `<div class="set ${v?'done':''}" data-e="${e.id}" data-i="${i}" style="grid-template-columns:${colsOf(e)}"><span class="n">${tag}${i+1}</span>${ins}${e.k==='t'?'<button class="ok" data-sw aria-label="Cronómetro de la serie">▶</button>':''}<button class="ok" data-ok aria-label="Guardar serie ${i+1}">✓</button></div>`}
+const lblRow=e=>`<div class="set lbls" style="grid-template-columns:${colsOf(e)}"><span></span>${KF[e.k].map(([,l])=>`<p class="lbl">${lblOf(l)}</p>`).join('')}</div>`;
+function blockHTML(B){
+  const ex=B.ex,done=ex.every(exDone);
+  if(done&&!OPEN[B.key])return `<div class="card ex mini" data-b="${B.key}"><div class="mh"><span class="ck">✓</span><div><b>${ex.map(e=>e.n).join(' + ')}</b><br><small>${ex.map(e=>getEntry(e.id).sets.filter(Boolean).map(s=>fmtSet(e,s)).join(' · ')).join(' | ')}</small></div></div></div>`;
+  const n=Math.max(...ex.map(e=>{const t=getEntry(e.id);return Math.max(e.s+(more[B.key]||0),t?t.sets.length:0)}));
+  let rows='';for(let i=0;i<n;i++)ex.forEach((e,j)=>rows+=setRow(e,i,B.ss?'AB'[j]:''));
+  return `<div class="card ex${B.ss?' ss':''}" data-b="${B.key}">${B.ss?`<div class="ssl">${B.ssl}</div>`:''}${ex.map((e,j)=>exHead(e,B.ss?'AB'[j]:'')).join('')}
+  ${lblRow(ex[0])}${rows}
+  <div class="chips"><button class="ghost" data-add>+ serie</button>${done?'<button class="ghost" data-close>· achicar</button>':''}<span style="flex:1"></span>
+  <button class="chip" data-t="60">60s</button><button class="chip" data-t="90">90s</button><button class="chip" data-t="120">2m</button><button class="chip" data-t="180">3m</button></div></div>`}
+function prog(){const ex=DAYS.find(x=>x.id===S.day).ex,d=ex.filter(exDone).length;
+  $('#prog').innerHTML=`<div class="pb"><i style="width:${d/ex.length*100}%"></i></div><span>${d===ex.length?'¡Día completo! 💪':d+'/'+ex.length+' ejercicios'}</span>`}
 function renderRoutine(){
+  stopSW();
   $('#days').innerHTML=DAYS.map(d=>`<button data-d="${d.id}" class="${d.id===S.day?'on':''}">${d.dow.slice(0,3)}</button>`).join('');
   const d=DAYS.find(x=>x.id===S.day);$('#dayT').textContent=d.t;$('#dayS').textContent=d.dow+' · '+d.ex.length+' ejercicios';
-  $('#exs').innerHTML=d.ex.map(e=>{
-    const t=getEntry(e.id),p=prevEntry(e.id),n=Math.max(e.s+(more[e.id]||0),t?t.sets.length:0);
-    const ps=p?p.sets.filter(Boolean).map(s=>`<b>${s.w}${s.u||S.unit}×${s.r}</b>`).join(' · '):'';
-    let rows='';for(let i=0;i<n;i++){const v=t&&t.sets[i],h=p&&(p.sets[i]||p.sets.filter(Boolean).slice(-1)[0]);
-      rows+=`<div class="set ${v?'done':''}" data-i="${i}"><span class="n">${i+1}</span>
-      <input inputmode="decimal" data-k="w" aria-label="Peso serie ${i+1}" placeholder="${h?h.w:S.unit}" value="${v?v.w:''}">
-      <input inputmode="numeric" data-k="r" aria-label="Repeticiones serie ${i+1}" placeholder="${h?h.r:'reps'}" value="${v?v.r:''}">
-      <button class="ok" aria-label="Guardar serie ${i+1}">✓</button></div>`}
-    return `<div class="card ex" data-e="${e.id}"><h3>${e.n}</h3><div class="tg">${[e.tg,e.rl].filter(Boolean).join(' · ')}</div>${e.note?`<div class="note">${e.note}</div>`:''}
-    <div class="prev">${p?`Sesión anterior (${p.date.split('-').reverse().join('/')}): ${ps}`:'Sin marcas anteriores todavía'}</div>
-    <div class="grid2" style="grid-template-columns:26px 1fr 1fr 44px;gap:8px"><span></span><p class="lbl">Peso (${S.unit})</p><p class="lbl">Reps</p><span></span></div>
-    ${rows}
-    <div class="chips"><button class="ghost" data-add>+ serie</button><span style="flex:1"></span>
-    <button class="chip" data-t="60">60s</button><button class="chip" data-t="90">90s</button><button class="chip" data-t="120">2m</button><button class="chip" data-t="180">3m</button></div></div>`}).join('')
-  +`<div class="card"><h2>Reglas</h2>${RULES.map(r=>`<div class="note">• ${r}</div>`).join('')}</div>`;
-}
-function saveSet(card,row,silent){
-  const id=card.dataset.e,i=+row.dataset.i,w=row.querySelector('[data-k=w]').value.replace(',','.'),r=row.querySelector('[data-k=r]').value;
-  if(w===''||r===''||isNaN(w)||isNaN(r)){if(!silent)toast('Completa peso y reps');return false}
+  $('#exs').innerHTML=blocksOf(S.day).map(blockHTML).join('')+`<div class="card"><h2>Reglas</h2>${RULES.map(r=>`<div class="note">• ${r}</div>`).join('')}</div>`;
+  prog()}
+/* Re-dibuja una sola tarjeta sin perder lo que esté escrito y sin guardar */
+function renderBlock(key){
+  stopSW();const c=$(`.ex[data-b="${key}"]`);if(!c)return;
+  const keep={};c.querySelectorAll('.set:not(.done) input').forEach(i=>{if(i.value!=='')keep[i.closest('.set').dataset.e+'|'+i.closest('.set').dataset.i+'|'+i.dataset.k]=i.value});
+  c.outerHTML=blockHTML(blocksOf(S.day).find(b=>b.key===key));
+  const n=$(`.ex[data-b="${key}"]`);Object.entries(keep).forEach(([k,v])=>{const[e,i,f]=k.split('|'),inp=n.querySelector(`.set[data-e="${e}"][data-i="${i}"] [data-k="${f}"]`);if(inp)inp.value=v});
+  prog()}
+function saveSet(row,silent){
+  const id=row.dataset.e,i=+row.dataset.i,wi=row.querySelector('[data-k=w]'),ri=row.querySelector('[data-k=r]');
+  const w=wi?wi.value.replace(',','.'):'0',r=ri.value.replace(',','.');
+  if(w===''||r===''||isNaN(w)||isNaN(r)){if(!silent)toast(wi?'Completá los dos casilleros':'Completá el casillero');return false}
   const en=getEntry(id,true);en.sets[i]={w:+w,r:+r,u:S.unit};save();row.classList.add('done');return true}
+/* Cronómetro de series por tiempo (cuenta hacia arriba) */
+let SW=null;
+function stopSW(row){if(SW&&(!row||SW.row===row)){clearInterval(SW.int);SW.btn.textContent='▶';SW.btn.classList.remove('run');SW=null}}
+function toggleSW(row,btn){
+  if(SW&&SW.row===row)return stopSW(row);stopSW();
+  const inp=row.querySelector('[data-k=r]'),t0=Date.now();row.classList.remove('done');
+  SW={row,btn,int:setInterval(()=>{inp.value=Math.floor((Date.now()-t0)/1000)},250)};inp.value=0;btn.textContent='■';btn.classList.add('run')}
 $('#exs').addEventListener('click',e=>{
-  const card=e.target.closest('.ex');if(!card)return;
-  if(e.target.closest('.ok')){const row=e.target.closest('.set');if(saveSet(card,row)){toast('Serie guardada');if(S.auto){const ex=ALL.find(x=>x.id===card.dataset.e);if(ex&&ex.r)startTimer(ex.r)}}}
-  else if(e.target.dataset.add!==undefined){more[card.dataset.e]=(more[card.dataset.e]||0)+1;keepScroll(renderRoutine)}
+  const card=e.target.closest('.ex');if(!card)return;const key=card.dataset.b;
+  if(card.classList.contains('mini')){OPEN[key]=1;renderBlock(key);return}
+  const sw=e.target.closest('[data-sw]');if(sw){toggleSW(sw.closest('.set'),sw);return}
+  if(e.target.closest('[data-ok]')){
+    const row=e.target.closest('.set');stopSW(row);
+    if(saveSet(row)){toast('Serie guardada');const ex=ALL.find(x=>x.id===row.dataset.e);if(S.auto&&ex&&ex.r)startTimer(ex.r);prog();
+      const B=blocksOf(S.day).find(b=>b.key===key);
+      if(B.ex.every(exDone)&&[...card.querySelectorAll('.set:not(.lbls)')].every(r=>r.classList.contains('done'))){OPEN[key]=0;setTimeout(()=>renderBlock(key),500)}}}
+  else if(e.target.dataset.add!==undefined){more[key]=(more[key]||0)+1;keepScroll(()=>renderBlock(key))}
+  else if(e.target.dataset.close!==undefined){OPEN[key]=0;renderBlock(key)}
 });
 $('#exs').addEventListener('input',e=>{const r=e.target.closest('.set');if(r)r.classList.remove('done')});
 function keepScroll(f){const y=scrollY;f();scrollTo(0,y)}
 $('#days').onclick=e=>{const b=e.target.closest('button');if(b){S.day=b.dataset.d;save();renderRoutine();scrollTo(0,0)}};
-$('#saveAll').onclick=()=>{let n=0;$$('.ex').forEach(c=>c.querySelectorAll('.set').forEach(r=>{if(saveSet(c,r,true))n++}));toast(n?n+' series guardadas':'No hay series para guardar');renderRoutine()};
+$('#saveAll').onclick=()=>{let n=0;$$('#exs .set:not(.lbls):not(.done)').forEach(r=>{if(saveSet(r,true))n++});toast(n?n+' series guardadas':'No hay series nuevas para guardar');renderRoutine()};
 
 /* ---------- CRONÓMETRO + SONIDO ---------- */
 let ac,tEnd=0,tInt;
@@ -284,7 +340,11 @@ function charts(){
   const L=(S.logs[$('#pEx').value]||[]).filter(x=>x.sets.some(Boolean)).sort((a,b)=>a.date<b.date?-1:1);
   const lab=L.map(x=>x.date.slice(5).split('-').reverse().join('/')),top=L.map(x=>Math.max(...x.sets.filter(Boolean).map(s=>s.w)));
   const e1=L.map(x=>+Math.max(...x.sets.filter(Boolean).map(s=>s.w*(1+s.r/30))).toFixed(1));
-  cS&&cS.destroy();cS=new Chart($('#cS'),{type:'line',data:{labels:lab,datasets:[{label:'1RM estimado',data:e1,borderColor:'#39ff88',backgroundColor:'#39ff88'},{label:'Peso máx.',data:top,borderColor:'#3aa0ff',backgroundColor:'#3aa0ff'}]},options:opt()});
+  const ex=ALL.find(x=>x.id===$('#pEx').value),kd=ex?ex.k:'w',un=kd==='t'?'segundos':kd==='d'?'metros':'reps';
+  const ds=kd==='w'?[{label:'1RM estimado',data:e1,borderColor:'#39ff88',backgroundColor:'#39ff88'},{label:'Peso máx.',data:top,borderColor:'#3aa0ff',backgroundColor:'#3aa0ff'}]
+    :[{label:'Máx. '+un,data:L.map(x=>Math.max(...x.sets.filter(Boolean).map(s=>s.r))),borderColor:'#39ff88',backgroundColor:'#39ff88'}];
+  $('#cap').textContent=kd==='w'?'Verde: 1RM estimado (Epley). Azul: peso máximo de la sesión.':'Máximo de '+un+' por sesión.';
+  cS&&cS.destroy();cS=new Chart($('#cS'),{type:'line',data:{labels:lab,datasets:ds},options:opt()});
   const k=$('#pM').value,M=S.meas.filter(m=>m[k]!=null);
   cM&&cM.destroy();cM=new Chart($('#cM'),{type:'line',data:{labels:M.map(m=>m.date.slice(5).split('-').reverse().join('/')),datasets:[{label:MN[k]+(k==='p'?' ('+S.unit+')':' (cm)'),data:M.map(m=>m[k]),borderColor:'#39ff88',backgroundColor:'#39ff88'}]},options:opt()});
 }
