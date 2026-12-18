@@ -1,4 +1,4 @@
-const CACHE = 'ironlog-v5'; // súbelo a v2, v3... cuando cambies index.html
+const CACHE = 'ironlog-v6'; // súbelo a v2, v3... cuando cambies index.html
 const FILES = [
   './', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'
